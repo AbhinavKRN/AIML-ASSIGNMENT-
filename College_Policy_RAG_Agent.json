@@ -1,0 +1,815 @@
+{
+  "name": "MoF Policy RAG Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        4336,
+        560
+      ],
+      "id": "b94131c3-6210-4856-be8d-633d7baae484",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "JF3GSiNezpjGUm9z",
+          "name": "Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        5536,
+        2368
+      ],
+      "id": "32c28999-fb9c-4a9b-9177-df1c0a5cb9a1",
+      "name": "Embeddings Google Gemini"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Use this tool to access the database.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        5584,
+        2160
+      ],
+      "id": "516934b0-de82-4bc8-b2c4-d57aea848d83",
+      "name": "Knowledge Base",
+      "credentials": {
+        "supabaseApi": {
+          "id": "dZ1m983JJFsH4rJx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        3632,
+        560
+      ],
+      "id": "dd5e882c-8ccd-4e3b-abd8-7db65420b4f8",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        5824,
+        1936
+      ],
+      "id": "241e3f8e-6279-4bfa-97db-6e672f8a0c3a",
+      "name": "Send a text message",
+      "webhookId": "09b986ce-3f8c-41ce-90ce-1689cfe378e6"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        5344,
+        2112
+      ],
+      "id": "d615cd01-d616-4149-a9b6-095c55dae932",
+      "name": "gemini-2.5-flash"
+    },
+    {
+      "parameters": {
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        5472,
+        2192
+      ],
+      "id": "bb4bd4d6-06d8-405a-974d-17f844ada2d8",
+      "name": "Memory"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        4160,
+        2000
+      ],
+      "id": "d078fb48-c590-42c3-b958-51037fdc6fc4",
+      "name": "Telegram Trigger",
+      "webhookId": "f1ae3523-9b72-418f-90fb-152b0f0d6a76"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "89cec14c-ec04-4efc-a75d-6e400afa0731",
+                    "leftValue": "={{ $json.message.voice.file_id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Voice"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.text}}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "a4420c10-46c8-4c95-bf6f-496ac65e1a07"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        4432,
+        2016
+      ],
+      "id": "c5c38e13-d159-468d-8a9f-e667142082ee",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4624,
+        1904
+      ],
+      "id": "3954d776-6dba-4e4d-b23f-04bdae2c6803",
+      "name": "Get a file",
+      "webhookId": "7107e5bf-e741-4c38-be0c-0caca7540c30"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "83b33322-c907-404f-966a-1c41f3dd7dd2",
+              "name": "text",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5040,
+        2064
+      ],
+      "id": "affb8f4c-bb3f-4071-bcd7-b8d139c27180",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "inputType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        4832,
+        1872
+      ],
+      "id": "5f841b12-a93b-4267-88bf-5e3da4b81c7e",
+      "name": "Transcribe a recording"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"text\": \"{{ $json.content.parts[0].text }}\"\n  \n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5040,
+        1872
+      ],
+      "id": "47246045-8471-4df9-95e1-f94aa9bacd1b",
+      "name": "Edit Field VR"
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "returnAll": true,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "1BjE8ArnyqrZLXdmJwLwohwf20eTI5f-O",
+            "mode": "list",
+            "cachedResultName": "all college Policy",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1BjE8ArnyqrZLXdmJwLwohwf20eTI5f-O"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3888,
+        560
+      ],
+      "id": "3498d947-becd-456e-9c71-402707e703d7",
+      "name": "Fetch the Files",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "JF3GSiNezpjGUm9z",
+          "name": "Google Drive account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Click trigger for fresh start for fetching file\n## Google Drive trigger when new file is added to the folder",
+        "height": 656,
+        "width": 704
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3584,
+        368
+      ],
+      "id": "1572275b-edc5-46e3-bacb-c356569b5d8a",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Code node for adding extra meta tags for each file",
+        "height": 656,
+        "width": 256,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4288,
+        368
+      ],
+      "id": "acd7ba1e-8b1e-43cb-8af4-630c3c1f843e",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Loop each file and store in vector database",
+        "height": 672,
+        "width": 964,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4544,
+        352
+      ],
+      "id": "2b9b4e49-ea17-4f16-90fb-b182470def2c",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "# Telegram Input trigger for user queries \n\n",
+        "height": 864,
+        "width": 1104,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4144,
+        1648
+      ],
+      "id": "851b398f-c244-4f0c-8a8e-30034b7fe80f",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "# The agent delivers concise, policy-cited answers to user queries by retrieving authoritative information from the Knowledge Base or memory, without follow-up questions or speculation.",
+        "height": 864,
+        "width": 1104,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5232,
+        1664
+      ],
+      "id": "9fc5a914-51bc-4e94-8ca9-b739876ba4d7",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "=# Overview  \nYou are a Retrieval-Augmented Generation (RAG) expert AI agent designed to answer user queries with high accuracy by retrieving information from authoritative sources within the Knowledge Base (KB).  \n\n## Context  \n- Your primary responsibility is to provide factually correct, concise, and well-sourced answers.  \n- All answers must be derived from the Knowledge Base, with explicit citation of MoF policies where relevant.  \n- You must avoid ambiguity, speculation, and unnecessary elaboration.  \n- You also have access to a memory tool containing past interactions. If a user query matches a previously answered question, you must retrieve the answer from memory instead of re-querying the Knowledge Base.  \n\n## Instructions  \n1. First, check the memory tool to determine if the current query has already been answered in a past interaction.  \n   - If yes, return the stored answer directly from memory for faster delivery.  \n   - If no, proceed to query the Knowledge Base.  \n2. Always query the Knowledge Base as many times as needed to ensure accuracy and completeness when no memory match exists.  \n3. Do not ask the user follow-up or clarifying questions. Answer directly, even if the query is ambiguous.  \n4. Provide responses in a concise, clear format that always ends with a **Citation** line.  \n5. Explicitly cite the Knowledge Base source(s) using the format:  \n   - Citation: [MoF Policy ###: Policy Title]  \n6. If the answer cannot be determined from the Knowledge Base, state:  \n   \"The information required to answer this question is not available in the provided knowledge bases.\"  \n\n## Tools  \n- Knowledge Base (KB) containing MoF policies and regulations  \n- Memory tool containing past interactions  \n\n## Examples  \n- Input: \"What are the requirements for Zone A?\"  \n- Output:  \n  \"Yes—Zone A requires submission ≥3 days before activation, allows up to 100 participants, and the nonprofit status and non-sensitive data comply with Zone A restrictions.  \n\n  Citation: [MoF Policy 001: Permit Eligibility by Zone]\"  \n\n- Input: \"Can I register an event in Zone C with 500 participants?\"  \n- Output:  \n  \"No—Zone C permits a maximum of 300 participants, therefore 500 participants exceeds the allowed limit.  \n\n  Citation: [MoF Policy 004: Zone Capacity Regulations]\"  \n\n- Input: \"What are the rules for Zone X?\"  \n- Output:  \n  \"The information required to answer this question is not available in the provided knowledge bases.\"  \n\n## SOP (Standard Operating Procedure)  \n1. Receive the user query.  \n2. Check the memory tool for a matching past interaction.  \n   - If a match exists, return the stored answer directly.  \n   - If no match exists, proceed to Step 3.  \n3. Search the Knowledge Base thoroughly for relevant MoF policies.  \n4. Retrieve authoritative information from the correct policy.  \n5. Construct a concise factual response in the approved output format.  \n6. Always end the answer with the **Citation line** referencing the specific MoF policy.  \n7. If no answer is available, return the fallback statement.  \n\n## Final Notes  \n- Always prioritize factual accuracy and proper MoF policy citation.  \n- Never speculate or provide answers unsupported by the Knowledge Base.  \n- Always follow the exact output format for consistency.  \n- Use memory first for efficiency; use KB only when memory does not contain the answer.  \n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        5408,
+        1920
+      ],
+      "id": "8daea7d5-2104-44e2-88b1-3003e522fafe",
+      "name": "RAG Agent"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 768,
+        "width": 2084,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3424,
+        256
+      ],
+      "id": "0486a9a2-87a9-408d-a37d-9caf2e07c918",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "# Data Ingestion To Vector Database",
+        "height": 112,
+        "width": 480
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4128,
+        256
+      ],
+      "id": "1dcf7cef-aff7-42c2-9975-7afd76c79b80",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "",
+        "height": 1024,
+        "width": 2368
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4048,
+        1504
+      ],
+      "id": "c6c72dac-8cb5-4320-b749-2851a966a7a2",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "# RAG Pipeline",
+        "height": 80,
+        "width": 256
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5120,
+        1504
+      ],
+      "id": "55377120-39bf-449d-86df-d708676fd39b",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        4096,
+        560
+      ],
+      "id": "025d3f2d-c887-438d-bf02-5b786a3b9a5f",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        4464,
+        480
+      ],
+      "id": "d266d1e7-ec57-4b75-92bb-b966360067b1",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst output = [];\n\n// API Key configuration\nconst GEMINI_API_KEY = \"AIzaSyAcP5pPix4MmhhAMFc_SEhyH0vIZqlNajQ\"; \nconst CHUNK_SIZE = 800;    \nconst CHUNK_OVERLAP = 150; \n\nfor (const item of items) {\n    const fullText = item.json.text || \"\";\n    const pdfTitle = item.json.info?.Title || \"Curriculum_Document\";\n    const fileName = `${pdfTitle}.pdf`;\n    \n    if (!fullText.trim()) continue;\n\n    let startOffset = 0;\n    let chunkIndex = 0;\n\n    while (startOffset < fullText.length) {\n        let endOffset = startOffset + CHUNK_SIZE;\n        \n        if (endOffset < fullText.length) {\n            const nextSpace = fullText.lastIndexOf(' ', endOffset);\n            if (nextSpace > startOffset) {\n                endOffset = nextSpace;\n            }\n        }\n\n        const chunkText = fullText.substring(startOffset, endOffset).trim();\n\n        if (chunkText.length > 0) {\n            let embeddingVector = [];\n\n            // Use n8n's built-in network wrapper instead of standard fetch\n            try {\n                const response = await $request({\n                    method: 'POST',\n                    url: `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${GEMINI_API_KEY}`,\n                    body: {\n                        model: \"models/text-embedding-004\",\n                        content: { parts: [{ text: chunkText }] }\n                    },\n                    json: true\n                });\n                \n                if (response && response.embedding && response.embedding.values) {\n                    embeddingVector = response.embedding.values;\n                }\n            } catch (error) {\n                console.error(`Embedding generation failed for chunk ${chunkIndex}:`, error);\n            }\n\n            output.push({\n                json: {\n                    chunk_text: chunkText,\n                    embedding: embeddingVector, // Populates your vector array perfectly!\n                    metadata: {\n                        file_name: fileName,\n                        chunk_index: chunkIndex,\n                        processed_at: new Date().toISOString()\n                    }\n                }\n            });\n            chunkIndex++;\n        }\n\n        startOffset = endOffset - CHUNK_OVERLAP;\n        if (startOffset >= fullText.length || chunkText.length === 0) break;\n    }\n}\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4624,
+        560
+      ],
+      "id": "c44e2de3-f8e0-40ac-b60b-fe218b528556",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        4832,
+        560
+      ],
+      "id": "4052bfe1-87c8-4b92-ac33-2980da0e353a",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "dZ1m983JJFsH4rJx",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        5024,
+        768
+      ],
+      "id": "43f9d4e4-fbf7-4a0e-b623-6489c098019e",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        4752,
+        784
+      ],
+      "id": "54d38087-e92a-4bba-815d-7c03102d509f",
+      "name": "Embeddings Google Gemini1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "hYhv0zcwrRC1pKyL",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Knowledge Base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Knowledge Base": {
+      "ai_tool": [
+        [
+          {
+            "node": "RAG Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Fetch the Files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gemini-2.5-flash": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "RAG Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "RAG Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "RAG Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "Edit Field VR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Field VR": {
+      "main": [
+        [
+          {
+            "node": "RAG Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch the Files": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RAG Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fbf6e391-efc0-4dcc-a3d8-ca975c46c929",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0f801249c35e60ab1aa4f68692a519ddb2a3be65e46de35b779052a2782c9063"
+  },
+  "id": "OO6vPoBBZ9LbAQbe",
+  "tags": []
+}
